@@ -1,3 +1,4 @@
+"use client";
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -46,7 +47,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   };
 
   return (
-    <ProtectedRoute allowedRoles={["admin"]}>
+    <ProtectedRoute>
       <div className="min-h-screen flex bg-zinc-50 dark:bg-black text-zinc-900 dark:text-zinc-100 bg-ambient-gradient transition-colors">
         {/* Mobile sidebar overlay */}
         {sidebarOpen && (

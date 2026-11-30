@@ -7,6 +7,7 @@ import {
   useDepartments,
   useUpdateOrganization,
 } from "../../../hooks/queries/useOrg";
+import { ErrorBanner } from "../../../components/feedback/ErrorBanner";
 
 export default function ManageOrganization() {
   const { data: org } = useOrganization();
@@ -60,6 +61,16 @@ export default function ManageOrganization() {
           <strong>AuditLog</strong>.
         </p>
       </div>
+
+      {updateOrgMutation.isError && (
+        <ErrorBanner
+          message={
+            updateOrgMutation.error instanceof Error
+              ? updateOrgMutation.error.message
+              : "Gagal menyimpan profil organisasi."
+          }
+        />
+      )}
 
       {/* Organization Form */}
       <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6">

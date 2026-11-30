@@ -4,104 +4,75 @@ import {
   createContext,
   useContext,
   useState,
-  useEffect,
   type ReactNode,
 } from "react";
-import type { User, LoginCredentials } from "../types/client/auth.types";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { db } from "@/services/client/db.service";
+import type { LoginCredentials } from "../types/client/auth.types";
+
+const ME_QUERY_KEY = ["auth", "me"] as const;
+
+type Admin = Awaited<ReturnType<typeof db.getMe>>;
+
+// Dipakai UI (sidebar, header). Nama diturunkan dari email karena
+// /auth/me hanya mengembalikan admin_id dan email.
+export type AuthUser = Admin & { name: string; role: "admin" };
 
 interface AuthContextType {
-  user: User | null;
+  user: AuthUser | null;
   isAuthenticated: boolean;
-  isLoading: boolean;
+  isLoading: boolean; // mengecek sesi atau sedang login
+  isSubmitting: boolean; // hanya saat proses login
   error: string | null;
   login: (credentials: LoginCredentials) => Promise<boolean>;
-  logout: () => void;
+  logout: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export const DEMO_ADMIN: User = {
-  id: "usr-admin-1",
-  name: "Zidanal (Admin BPH)",
-  email: "zidan@webmail.umm.ac.id",
-  role: "admin",
-  komisariat: "PC IMM Malang",
-  nia: "19.64.08.102",
-};
-
-export const DEMO_ADMIN_CREDENTIALS = {
-  email: "zidan@webmail.umm.ac.id",
-  password: "akuganteng123",
-};
-
 export function AuthProvider({ children }: { children: ReactNode }) {
-  // Inisialisasi lazy langsung dari localStorage tanpa memicu setState di effect
-  const [user, setUser] = useState<User | null>(() => {
-    if (typeof window === "undefined") return null;
-    try {
-      const saved = localStorage.getItem("imm_admin_session");
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed?.role === "admin") return parsed;
-      }
-    } catch (e) {
-      console.error("Gagal membaca session admin:", e);
-    }
-    return null;
+  const queryClient = useQueryClient();
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  // Sumber kebenaran: cookie session di server
+  const { data, isLoading: isSessionLoading } = useQuery({
+    queryKey: ME_QUERY_KEY,
+    queryFn: () => db.getMe(),
+    retry: false,
+    staleTime: 60_000,
   });
 
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const user: AuthUser | null = data
+    ? { ...data, name: data.email.split("@")[0], role: "admin" }
+    : null;
 
-  // Sinkronisasi session ke localStorage saat state user berubah
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-
-    if (user && user.role === "admin") {
-      localStorage.setItem("imm_admin_session", JSON.stringify(user));
-      localStorage.setItem("imm_auth_token", "mock_jwt_token_imm_admin");
-    } else {
-      localStorage.removeItem("imm_admin_session");
-      localStorage.removeItem("imm_auth_token");
-    }
-  }, [user]);
-
-  /**
-   * Premise: ADMIN ONLY
-   */
   const login = async (credentials: LoginCredentials): Promise<boolean> => {
-    setIsLoading(true);
+    setIsSubmitting(true);
     setError(null);
-
-    await new Promise((res) => setTimeout(res, 400));
-    setIsLoading(false);
-
-    const email = credentials.email.trim().toLowerCase();
-    const password = credentials.password;
-
-    // Validasi akun demo admin yang disiapkan di kode
-    const isDemoAdmin =
-      email === DEMO_ADMIN_CREDENTIALS.email &&
-      (password === DEMO_ADMIN_CREDENTIALS.password || password === "admin123" || password === "admin");
-
-    const isAdminEmail = email.includes("admin") || email === "bph@imm-malang.or.id";
-
-    if (isDemoAdmin || isAdminEmail) {
-      setUser(DEMO_ADMIN);
+    try {
+      const admin = await db.login(
+        credentials.email.trim().toLowerCase(),
+        credentials.password
+      );
+      queryClient.setQueryData(ME_QUERY_KEY, admin);
       return true;
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : "Email atau password salah"
+      );
+      return false;
+    } finally {
+      setIsSubmitting(false);
     }
-
-    const errMessage = "Akses ditolak: Portal ini khusus untuk Administrator. Hubungi pengurus BPH jika membutuhkan hak akses.";
-    setError(errMessage);
-    return false;
   };
 
-  const logout = () => {
-    setUser(null);
+  const logout = async () => {
     setError(null);
-    if (typeof window !== "undefined") {
-      localStorage.removeItem("imm_admin_session");
-      localStorage.removeItem("imm_auth_token");
+    try {
+      await db.logout();
+    } finally {
+      queryClient.clear();
     }
   };
 
@@ -109,8 +80,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider
       value={{
         user,
-        isAuthenticated: Boolean(user && user.role === "admin"),
-        isLoading,
+        isAuthenticated: Boolean(user),
+        isLoading: isSessionLoading || isSubmitting,
+        isSubmitting,
         error,
         login,
         logout,
