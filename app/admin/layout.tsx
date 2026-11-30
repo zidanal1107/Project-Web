@@ -1,4 +1,3 @@
-"use client";
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
@@ -10,6 +9,7 @@ import {
   Users,
   History,
   Building,
+  Server,
   ArrowLeft,
   LogOut,
   Shield,
@@ -36,6 +36,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
     { label: "Rekrutmen & Anggota", path: "/admin/keanggotaan", icon: Users },
     { label: "Profil & Struktur", path: "/admin/organisasi", icon: Building },
     { label: "Histori Audit", path: "/admin/audit", icon: History },
+    { label: "API Endpoints", path: "/admin/api-endpoints", icon: Server },
   ];
 
   const isActive = (path: string) => {
