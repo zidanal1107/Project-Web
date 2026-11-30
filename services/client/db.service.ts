@@ -356,7 +356,7 @@ export const db = {
       content: payload.content,
       status: toApiAnnouncementStatus(status),
       category_id: Number(payload.category_id),
-      publish_at: status === 'DRAFT' ? null : new Date().toISOString(),
+      publish_at: status === 'draft' ? null : new Date().toISOString(),
     });
     return mapAnnouncement(result);
   },
@@ -368,7 +368,7 @@ export const db = {
     const current = await db.getAnnouncementById(announcement_id);
     const merged = { ...current, ...payload };
     const publishedAt =
-      merged.status === 'PUBLISHED' && !merged.published_at
+      merged.status === 'published' && !merged.published_at
         ? new Date().toISOString()
         : merged.published_at;
  

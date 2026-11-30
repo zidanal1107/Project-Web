@@ -36,7 +36,7 @@ export interface Category {
 }
 
 // 4. Announcement
-export type AnnouncementStatus = 'PUBLISHED' | 'DRAFT' | 'ARCHIVED';
+export type AnnouncementStatus = 'published' | 'draft' | 'archived';
 
 export interface Announcement {
   announcement_id: number;
