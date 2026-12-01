@@ -39,6 +39,10 @@ export const memberApplicationBodySchema = z.object({
   foto_baju_url: z.string().trim().nullable().optional(),
 });
 
+export const rejectBodySchema = z.object({
+  reason: z.string().trim().max(500).nullish(),
+});
+
 export const memberApplicationQuerySchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(10),

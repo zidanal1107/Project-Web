@@ -118,7 +118,7 @@ export default function AnnouncementDetailPage() {
     );
   }
 
-  const isPublished = announcement.status === "PUBLISHED";
+  const isPublished = announcement.status === "published";
 
   return (
     <div

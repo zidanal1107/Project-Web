@@ -49,7 +49,7 @@ export default function AnnouncementsPage() {
   const { data: announcements, isLoading } = useAnnouncements({
     category_id: selectedCategory,
     search: searchQuery,
-    status: "PUBLISHED",
+    status: "published",
   });
 
   const previousDataRef = useRef(announcements);

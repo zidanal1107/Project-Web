@@ -29,7 +29,7 @@ export default function ManageAnnouncements() {
   const [title, setTitle] = useState("");
   const [categoryId, setCategoryId] = useState<number>(1);
   const [content, setContent] = useState("");
-  const [status, setStatus] = useState<AnnouncementStatus>("PUBLISHED");
+  const [status, setStatus] = useState<AnnouncementStatus>("published");
 
   const { data: categories } = useCategories();
   const { data: announcements, isLoading } = useAnnouncements({ search });
@@ -43,7 +43,7 @@ export default function ManageAnnouncements() {
     setTitle("");
     setCategoryId(categories?.[0]?.category_id || 1);
     setContent("");
-    setStatus("PUBLISHED");
+    setStatus("published");
     setShowModal(true);
   };
 
@@ -180,7 +180,7 @@ export default function ManageAnnouncements() {
                     <td className="py-3 px-4">
                       <span
                         className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                          item.status === "PUBLISHED"
+                          item.status === "published"
                             ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-400"
                             : "bg-amber-100 text-amber-800 dark:bg-amber-950 dark:text-amber-400"
                         }`}
@@ -282,7 +282,7 @@ export default function ManageAnnouncements() {
                     }
                     className="w-full px-3 py-2 text-xs rounded-xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 dark:text-white focus:outline-none focus:ring-2 focus:ring-red-600"
                   >
-                    <option value="PUBLISHED">PUBLISHED</option>
+                    <option value="published">PUBLISHED</option>
                     <option value="DRAFT">DRAFT</option>
                     <option value="ARCHIVED">ARCHIVED</option>
                   </select>
