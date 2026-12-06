@@ -16,18 +16,24 @@ import { ErrorBanner } from "../../../components/feedback/ErrorBanner";
 const isEmptyResponse = (error: Error | null, message: string) =>
   Boolean(error?.message.toLowerCase().includes(message.toLowerCase()));
 
-// Hanya tampilkan URL yang benar-benar bisa dirender sebagai gambar.
+const DEFAULT_PHOTO = "/images/default-avatar.svg";
+
+// Nilai di DB bisa berupa nama file: dipetakan ke /images/<nama file>.
 const photoSrc = (value?: string | null) => {
-  if (!value) return null;
-  const url = value.trim();
+  const url = value?.trim();
+  if (!url) return DEFAULT_PHOTO;
   if (url.startsWith("/")) return url;
-  if (/^https?:\/\/\S+\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i.test(url)) {
+  if (/^https?:\/\/\S+\.(png|jpe?g|webp|gif|avif|svg)(\?.*)?$/i.test(url)) {
     return url;
   }
   // Link berbagi Google Drive diubah ke URL unduh gambar.
   const drive = url.match(/^https?:\/\/drive\.google\.com\/file\/d\/([^/?]+)/);
   if (drive) return `https://drive.google.com/uc?export=view&id=${drive[1]}`;
-  return null;
+  const file = url.split(/[\\/]/).pop();
+  if (file && /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(file)) {
+    return `/images/${encodeURI(file)}`;
+  }
+  return DEFAULT_PHOTO;
 };
 
 export default function ManageMembership() {
@@ -316,24 +322,19 @@ export default function ManageMembership() {
                         {m.full_name}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="relative w-10 h-10 rounded-full overflow-hidden bg-red-50 dark:bg-red-950/50 flex items-center justify-center">
-                          <span className="text-xs font-bold text-red-700 dark:text-red-300">
-                            {m.full_name?.charAt(0).toUpperCase() || "?"}
-                          </span>
-                          {photoSrc(m.photo_url) && (
-                            <Image
-                              src={photoSrc(m.photo_url)!}
-                              alt={`Foto ${m.full_name || "anggota"}`}
-                              width={40}
-                              height={40}
-                              unoptimized
-                              className="absolute inset-0 w-full h-full object-cover"
-                              onError={(event) => {
-                                event.currentTarget.style.display = "none";
-                              }}
-                            />
-                          )}
-                        </div>
+                        <Image
+                          src={photoSrc(m.photo_url)}
+                          alt={`Foto ${m.full_name || "anggota"}`}
+                          width={40}
+                          height={40}
+                          unoptimized
+                          className="w-10 h-10 rounded-full object-cover bg-red-50 dark:bg-red-950/50"
+                          onError={(event) => {
+                            if (!event.currentTarget.src.endsWith(DEFAULT_PHOTO)) {
+                              event.currentTarget.src = DEFAULT_PHOTO;
+                            }
+                          }}
+                        />
                       </td>
                       <td className="py-3 px-4 text-slate-500">
                         <div>{m.email}</div>

@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80" role="img" aria-label="Foto anggota default">
+  <rect width="80" height="80" rx="40" fill="#fef2f2"/>
+  <circle cx="40" cy="30" r="14" fill="#b91c1c" opacity="0.75"/>
+  <path d="M16 72c2-13 11-20 24-20s22 7 24 20" fill="#b91c1c" opacity="0.75"/>
+</svg>
