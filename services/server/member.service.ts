@@ -23,12 +23,15 @@ export default class MemberService {
                 select: {
                     Member_Id: true,
                     Member_No: true,
+                    Photo_url: true,
                     Joined_at: true,
                     Status: true,
                     MemberApp: {
                         select: {
                             Full_Name: true,
                             Email: true,
+                            Phone_Number: true,
+                            Foto_baju_url: true,
                         },
                     },
                 },

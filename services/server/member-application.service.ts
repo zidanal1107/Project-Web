@@ -171,6 +171,8 @@ class MemberApplicationService {
           Member_No: memberNo,
           Joined_at: now,
           Status: "ACTIVE",
+          // Bawa foto dari formulir pendaftaran ke data anggota
+          Photo_url: application.Foto_baju_url,
           Member_app_App_id: application.App_id,
           Member_app_Email: application.Email,
         },

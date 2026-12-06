@@ -99,6 +99,7 @@ export interface Member {
   full_name?: string;
   email?: string;
   phone?: string;
+  photo_url?: string | null;
 }
 
 // 9. AuditLog

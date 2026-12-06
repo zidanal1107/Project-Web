@@ -91,10 +91,16 @@ type RawApplication = {
 type RawMember = {
   Member_Id: Id;
   Member_No: string;
+  Photo_url?: string | null;
   Joined_at: string;
   Status: string;
   Member_app_App_id?: Id;
-  MemberApp?: { Full_Name: string; Email: string; Phone_Number?: string };
+  MemberApp?: {
+    Full_Name: string;
+    Email: string;
+    Phone_Number?: string;
+    Foto_baju_url?: string | null;
+  };
 };
  
 type RawAuditLog = {
@@ -207,6 +213,8 @@ const mapMember = (r: RawMember): Member => ({
   full_name: r.MemberApp?.Full_Name,
   email: r.MemberApp?.Email,
   phone: r.MemberApp?.Phone_Number,
+  // Foto anggota: pakai Photo_url, fallback ke foto baju saat pendaftaran
+  photo_url: r.Photo_url ?? r.MemberApp?.Foto_baju_url ?? null,
 });
  
 const mapAuditLog = (r: RawAuditLog): AuditLog => {

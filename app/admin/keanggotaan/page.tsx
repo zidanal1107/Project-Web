@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { Check, X, Users, Award } from "lucide-react";
 import {
   useMemberApplications,
@@ -9,14 +10,46 @@ import {
   useRejectApplication,
 } from "../../../hooks/queries/useMembership";
 import { SkeletonLoader } from "../../../components/feedback/SkeletonLoader";
+import { EmptyState } from "../../../components/feedback/EmptyState";
+import { ErrorBanner } from "../../../components/feedback/ErrorBanner";
+
+const isEmptyResponse = (error: Error | null, message: string) =>
+  Boolean(error?.message.toLowerCase().includes(message.toLowerCase()));
+
+// Hanya tampilkan URL yang benar-benar bisa dirender sebagai gambar.
+const photoSrc = (value?: string | null) => {
+  if (!value) return null;
+  const url = value.trim();
+  if (url.startsWith("/")) return url;
+  if (/^https?:\/\/\S+\.(png|jpe?g|webp|gif|avif)(\?.*)?$/i.test(url)) {
+    return url;
+  }
+  // Link berbagi Google Drive diubah ke URL unduh gambar.
+  const drive = url.match(/^https?:\/\/drive\.google\.com\/file\/d\/([^/?]+)/);
+  if (drive) return `https://drive.google.com/uc?export=view&id=${drive[1]}`;
+  return null;
+};
 
 export default function ManageMembership() {
   const [activeTab, setActiveTab] = useState<"applications" | "members">(
     "applications"
   );
-  const { data: applications, isLoading: isAppsLoading } =
-    useMemberApplications();
-  const { data: members, isLoading: isMembersLoading } = useMembers();
+  const [mutationError, setMutationError] = useState<string | null>(null);
+
+  const {
+    data: applications,
+    isLoading: isAppsLoading,
+    isError: isAppsError,
+    error: appsError,
+    refetch: refetchApps,
+  } = useMemberApplications();
+  const {
+    data: members,
+    isLoading: isMembersLoading,
+    isError: isMembersError,
+    error: membersError,
+    refetch: refetchMembers,
+  } = useMembers();
 
   const approveMutation = useApproveApplication();
   const rejectMutation = useRejectApplication();
@@ -27,7 +60,16 @@ export default function ManageMembership() {
         `Setujui pendaftaran ${name}? Aksi ini akan menerbitkan Nomor Induk Anggota (NIA) dan dicatat ke AuditLog.`
       )
     ) {
-      await approveMutation.mutateAsync({ application_id: id });
+      setMutationError(null);
+      try {
+        await approveMutation.mutateAsync({ application_id: id });
+      } catch (error) {
+        setMutationError(
+          error instanceof Error
+            ? error.message
+            : "Gagal menyetujui pendaftaran."
+        );
+      }
     }
   };
 
@@ -35,7 +77,14 @@ export default function ManageMembership() {
     if (
       confirm(`Tolak pendaftaran ${name}? Tindakan ini akan dicatat ke AuditLog.`)
     ) {
-      await rejectMutation.mutateAsync({ application_id: id });
+      setMutationError(null);
+      try {
+        await rejectMutation.mutateAsync({ application_id: id });
+      } catch (error) {
+        setMutationError(
+          error instanceof Error ? error.message : "Gagal menolak pendaftaran."
+        );
+      }
     }
   };
 
@@ -52,6 +101,8 @@ export default function ManageMembership() {
         </p>
       </div>
 
+      {mutationError && <ErrorBanner message={mutationError} />}
+
       {/* Tabs */}
       <div className="flex items-center gap-2 border-b border-slate-200 dark:border-slate-800 pb-2">
         <button
@@ -64,7 +115,7 @@ export default function ManageMembership() {
         >
           <Users className="w-4 h-4" />
           <span>Pendaftaran Masuk (MemberApplication)</span>
-          <span className="px-1.5 py-0.2 bg-white/20 rounded-full text-[10px]">
+          <span className="px-1.5 py-0.5 bg-white/20 rounded-full text-[10px]">
             {applications?.filter((a) => a.status === "PENDING").length || 0}
           </span>
         </button>
@@ -79,7 +130,7 @@ export default function ManageMembership() {
         >
           <Award className="w-4 h-4" />
           <span>Anggota Resmi Tervalidasi (Member)</span>
-          <span className="px-1.5 py-0.2 bg-white/20 rounded-full text-[10px]">
+          <span className="px-1.5 py-0.5 bg-white/20 rounded-full text-[10px]">
             {members?.length || 0}
           </span>
         </button>
@@ -92,6 +143,22 @@ export default function ManageMembership() {
             <div className="p-6">
               <SkeletonLoader count={3} />
             </div>
+          ) : isAppsError ? (
+            isEmptyResponse(appsError, "applications is empty") ? (
+              <EmptyState
+                title="Belum ada pendaftar"
+                description="Belum ada pendaftaran anggota yang masuk untuk organisasi ini."
+              />
+            ) : (
+              <ErrorBanner
+                message={
+                  appsError instanceof Error
+                    ? appsError.message
+                    : "Gagal memuat data pendaftar."
+                }
+                onRetry={() => void refetchApps()}
+              />
+            )
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -199,6 +266,22 @@ export default function ManageMembership() {
             <div className="p-6">
               <SkeletonLoader count={3} />
             </div>
+          ) : isMembersError ? (
+            isEmptyResponse(membersError, "members is empty") ? (
+              <EmptyState
+                title="Belum ada anggota"
+                description="Belum ada anggota tervalidasi dengan nomor anggota untuk organisasi ini."
+              />
+            ) : (
+              <ErrorBanner
+                message={
+                  membersError instanceof Error
+                    ? membersError.message
+                    : "Gagal memuat data anggota."
+                }
+                onRetry={() => void refetchMembers()}
+              />
+            )
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -209,6 +292,7 @@ export default function ManageMembership() {
                       Nomor Anggota (member_number)
                     </th>
                     <th className="py-3 px-4 font-semibold">Nama Anggota</th>
+                    <th className="py-3 px-4 font-semibold">Foto</th>
                     <th className="py-3 px-4 font-semibold">Kontak</th>
                     <th className="py-3 px-4 font-semibold">
                       Tanggal Bergabung (joined_at)
@@ -230,6 +314,26 @@ export default function ManageMembership() {
                       </td>
                       <td className="py-3 px-4 font-sans font-semibold text-slate-900 dark:text-white">
                         {m.full_name}
+                      </td>
+                      <td className="py-3 px-4">
+                        <div className="relative w-10 h-10 rounded-full overflow-hidden bg-red-50 dark:bg-red-950/50 flex items-center justify-center">
+                          <span className="text-xs font-bold text-red-700 dark:text-red-300">
+                            {m.full_name?.charAt(0).toUpperCase() || "?"}
+                          </span>
+                          {photoSrc(m.photo_url) && (
+                            <Image
+                              src={photoSrc(m.photo_url)!}
+                              alt={`Foto ${m.full_name || "anggota"}`}
+                              width={40}
+                              height={40}
+                              unoptimized
+                              className="absolute inset-0 w-full h-full object-cover"
+                              onError={(event) => {
+                                event.currentTarget.style.display = "none";
+                              }}
+                            />
+                          )}
+                        </div>
                       </td>
                       <td className="py-3 px-4 text-slate-500">
                         <div>{m.email}</div>
